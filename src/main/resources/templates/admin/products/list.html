@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${pageTitle}">Quản lý sản phẩm</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    /* Global Styles */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Sidebar Styles */
+    .sidebar {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1000;
+    }
+
+    .sidebar .nav-link {
+      color: rgba(255,255,255,0.8);
+      padding: 15px 20px;
+      border-radius: 12px;
+      margin: 6px 15px;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+    }
+
+    .sidebar .nav-link:hover {
+      color: white;
+      background: rgba(255,255,255,0.15);
+      transform: translateX(5px);
+    }
+
+    .sidebar .nav-link.active {
+      color: white;
+      background: rgba(255,255,255,0.2);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .sidebar .nav-link i {
+      width: 20px;
+      text-align: center;
+    }
+
+    /* Header Styles */
+    .main-header {
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      border-bottom: 1px solid #e9ecef;
+      padding: 15px 0;
+      margin-left: 0;
+    }
+
+    .main-header h1 {
+      color: #2c3e50;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .main-header .btn {
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .main-header .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    /* Main Content */
+    .main-content {
+      margin-left: 0;
+      padding-top: 20px;
+    }
+
+    /* Card Styles */
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 12px 12px 0 0 !important;
+      border: none;
+    }
+
+    /* Table Styles */
+    .product-image { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; }
+    .table { background: white; border-radius: 8px; overflow: hidden; }
+    .table th { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; font-weight: 600; }
+    .table td { vertical-align: middle; }
+
+    /* Button Styles */
+    .btn-group .btn {
+      border-radius: 6px;
+      margin: 0 2px;
+    }
+
+    /* Badge Styles */
+    .badge {
+      font-size: 0.75em;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: relative;
+        min-height: auto;
+      }
+      .main-content {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+<div th:replace="~{admin/fragments/notification-widget :: notification-widget}"></div>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- Sidebar -->
+    <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
+
+    <!-- Main content -->
+    <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+      <!-- Header -->
+      <div class="main-header">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+          <h1 th:text="${pageTitle}">Sản phẩm</h1>
+          <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+              <a href="/admin/products/create" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>
+                Thêm sản phẩm
+              </a>
+              <a href="/admin/auth/logout" class="btn btn-outline-danger">
+                <i class="fas fa-sign-out-alt me-1"></i>
+                Đăng xuất
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+
+      <!-- Status Tabs -->
+      <div class="mb-3" id="status-tabs">
+        <ul class="nav nav-pills">
+          <li class="nav-item">
+            <a id="tab-active" class="nav-link" th:classappend="${!inactive} ? 'active'" th:href="@{/admin/products(inactive=false, search=${search}, categoryId=${categoryId}, sortBy=${sortBy}, sortDir=${sortDir})}" onclick="return switchTab(false, event)">Đang hiển thị</a>
+          </li>
+          <li class="nav-item">
+            <a id="tab-inactive" class="nav-link" th:classappend="${inactive} ? 'active'" th:href="@{/admin/products(inactive=true, search=${search}, categoryId=${categoryId}, sortBy=${sortBy}, sortDir=${sortDir})}" onclick="return switchTab(true, event)">Không hiển thị</a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Filters -->
+      <div class="card mb-4">
+        <div class="card-body">
+          <form method="get" action="/admin/products">
+            <div class="row">
+              <div class="col-md-4">
+                <label for="search" class="form-label">Tìm kiếm</label>
+                <input type="text" class="form-control" id="search" name="search"
+                       th:value="${search}" placeholder="Tên sản phẩm...">
+              </div>
+              <div class="col-md-3">
+                <label for="categoryId" class="form-label">Danh mục</label>
+                <select class="form-select" id="categoryId" name="categoryId">
+                  <option value="">Tất cả danh mục</option>
+                  <option th:each="category : ${categories}"
+                          th:value="${category.categoryId}"
+                          th:text="${category.categoryName}"
+                          th:selected="${categoryId eq category.categoryId}">
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label for="sortBy" class="form-label">Sắp xếp</label>
+                <select class="form-select" id="sortBy" name="sortBy">
+                  <option value="name" th:selected="${sortBy eq 'name'}">Tên</option>
+                  <option value="price" th:selected="${sortBy eq 'price'}">Giá</option>
+                  <option value="createdAt" th:selected="${sortBy eq 'createdAt'}">Ngày tạo</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label for="sortDir" class="form-label">Thứ tự</label>
+                <select class="form-select" id="sortDir" name="sortDir">
+                  <option value="asc" th:selected="${sortDir eq 'asc'}">Tăng dần</option>
+                  <option value="desc" th:selected="${sortDir eq 'desc'}">Giảm dần</option>
+                </select>
+              </div>
+              <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="fas fa-search"></i>
+                </button>
+              </div>
+              <input type="hidden" name="inactive" th:value="${inactive}">
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Products Table -->
+      <div class="card" id="products-card">
+        <div class="card-header">
+          <h6 class="m-0 font-weight-bold">
+            <i class="fas fa-list me-2"></i>
+            Danh sách sản phẩm
+            <span class="badge bg-light text-dark ms-2" th:text="${totalElements}">0</span>
+          </h6>
+        </div>
+        <div class="card-body" id="products-section">
+          <div th:if="${#lists.isEmpty(products.content)}" class="text-center text-muted py-5">
+            <i class="fas fa-pizza-slice" style="font-size: 3rem; display: block; margin-bottom: 1rem; color: #667eea;"></i>
+            <h5>Chưa có sản phẩm nào</h5>
+            <p>Hãy thêm sản phẩm đầu tiên của bạn!</p>
+            <a href="/admin/products/create" class="btn btn-primary">
+              <i class="fas fa-plus me-1"></i>
+              Thêm sản phẩm
+            </a>
+          </div>
+
+          <div th:if="${not #lists.isEmpty(products.content)}" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+              <tr>
+                <th>Ảnh</th>
+                <th>Tên sản phẩm</th>
+                <th>Danh mục</th>
+                <th>Giá</th>
+                <th>Trạng thái</th>
+                <th>Nổi bật</th>
+                <th>Thao tác</th>
+              </tr>
+              </thead>
+              <tbody id="products-tbody">
+              <tr th:each="product : ${products.content}" th:attr="data-product-id=${product.productId}">
+                <td>
+                  <img th:src="${product.imageUrl}" th:alt="${product.name}"
+                       class="product-image" th:onerror="this.src='/images/default-avatar.jpg'">
+                </td>
+                <td>
+                  <h6 class="mb-1" th:text="${product.name}">Product Name</h6>
+                  <small class="text-muted" th:text="${product.description}">Description</small>
+                </td>
+                <td>
+                                            <span th:if="${product.category ne null}"
+                                                  class="badge bg-secondary"
+                                                  th:text="${product.category.categoryName}">Category</span>
+                  <span th:if="${product.category eq null}"
+                        class="text-muted">Chưa phân loại</span>
+                </td>
+                <td>
+                  <strong th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT')} + ' ₫'"></strong>
+                </td>
+                <td>
+                  <span class="badge" th:classappend="${product.isAvailable} ? ' bg-success' : ' bg-danger'" th:attr="data-status-badge=${product.productId}">
+                    <i class="fas" th:classappend="${product.isAvailable} ? ' fa-check me-1' : ' fa-times me-1'"></i>
+                    <span th:text="${product.isAvailable} ? 'Có sẵn' : 'Hết hàng'"></span>
+                  </span>
+                </td>
+                <td>
+                  <span th:if="${product.isFeatured}" class="badge bg-warning">
+                    <i class="fas fa-star me-1"></i>
+                    Nổi bật
+                  </span>
+                  <span th:if="${not product.isFeatured}" class="text-muted">-</span>
+                </td>
+                <td>
+                  <div class="btn-group" role="group">
+                    <a th:href="@{/admin/products/view/{id}(id=${product.productId})}"
+                       class="btn btn-sm btn-outline-info" title="Xem chi tiết">
+                      <i class="fas fa-eye"></i>
+                    </a>
+                    <a th:href="@{/admin/products/edit/{id}(id=${product.productId})}"
+                       class="btn btn-sm btn-outline-warning" title="Chỉnh sửa">
+                      <i class="fas fa-edit"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                            title="Chuyển trạng thái"
+                            th:onclick="'toggleAvailabilityAuto(' + ${product.productId} + ')'">
+                      <i class="fas fa-retweet"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <nav id="pagination" th:if="${totalPages gt 1}" aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+              <li class="page-item" th:classappend="${currentPage eq 0} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/products(page=${currentPage - 1}, size=10, sortBy=${sortBy}, sortDir=${sortDir}, search=${search}, categoryId=${categoryId}, inactive=${inactive})}">
+                  <i class="fas fa-chevron-left"></i>
+                </a>
+              </li>
+
+              <li th:each="pageNum : ${#numbers.sequence(0, totalPages - 1)}"
+                  class="page-item"
+                  th:classappend="${pageNum eq currentPage} ? 'active'">
+                <a class="page-link"
+                   th:href="@{/admin/products(page=${pageNum}, size=10, sortBy=${sortBy}, sortDir=${sortDir}, search=${search}, categoryId=${categoryId}, inactive=${inactive})}"
+                   th:text="${pageNum + 1}">1</a>
+              </li>
+
+              <li class="page-item" th:classappend="${currentPage eq totalPages - 1} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/products(page=${currentPage + 1}, size=10, sortBy=${sortBy}, sortDir=${sortDir}, search=${search}, categoryId=${categoryId}, inactive=${inactive})}">
+                  <i class="fas fa-chevron-right"></i>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Delete modal removed -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Delete actions removed
+
+  function toggleAvailability(id, value) {
+    const confirmMsg = value ? 'Kích hoạt lại sản phẩm này?' : 'Ngưng hiển thị sản phẩm này?';
+    if (!confirm(confirmMsg)) return;
+    fetch(`/admin/products/api/${id}/availability?value=${value}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+            .then(res => res.json())
+            .then(data => {
+              if (data.success) {
+                // Cập nhật ngay trên giao diện, không reload
+                const row = document.querySelector(`tr[data-product-id="${id}"]`);
+                if (row) {
+                  // Badge trạng thái
+                  const badge = row.querySelector(`[data-status-badge="${id}"]`);
+                  if (badge) {
+                    if (value) {
+                      badge.classList.remove('bg-danger');
+                      badge.classList.add('bg-success');
+                      badge.innerHTML = '<i class="fas fa-check me-1"></i><span>Có sẵn</span>';
+                    } else {
+                      badge.classList.remove('bg-success');
+                      badge.classList.add('bg-danger');
+                      badge.innerHTML = '<i class="fas fa-times me-1"></i><span>Hết hàng</span>';
+                    }
+                  }
+
+                  // Nút toggle
+                  const deactivateBtn = row.querySelector(`[data-deactivate-btn="${id}"]`);
+                  const activateBtn = row.querySelector(`[data-activate-btn="${id}"]`);
+                  if (deactivateBtn && activateBtn) {
+                    if (value) { // vừa kích hoạt lại
+                      deactivateBtn.style.display = '';
+                      activateBtn.style.display = 'none';
+                    } else { // vừa ngưng hiển thị
+                      deactivateBtn.style.display = 'none';
+                      activateBtn.style.display = '';
+                    }
+                  }
+                }
+
+                // Nếu trạng thái mới không khớp tab hiện tại, loại bỏ dòng khỏi danh sách hiện tại (không chuyển tab, không reload)
+                const params = new URLSearchParams(window.location.search);
+                const currentInactive = params.get('inactive') === 'true';
+                if (currentInactive !== value) {
+                  // Xóa dòng
+                  row.remove();
+                  // Cập nhật badge tổng số (nếu có)
+                  const totalBadge = document.querySelector('#products-card .card-header .badge');
+                  if (totalBadge) {
+                    const current = parseInt(totalBadge.textContent.trim(), 10);
+                    if (!Number.isNaN(current) && current > 0) {
+                      totalBadge.textContent = String(current - 1);
+                    }
+                  }
+                  // Nếu bảng trống, ẩn bảng/pagination (đơn giản)
+                  const tbody = document.querySelector('#products-tbody');
+                  if (tbody && tbody.children.length === 0) {
+                    const table = tbody.closest('table');
+                    if (table) table.style.display = 'none';
+                    const pagination = document.querySelector('#pagination');
+                    if (pagination) pagination.style.display = 'none';
+                  }
+                }
+              } else {
+                alert('Lỗi: ' + data.message);
+              }
+            })
+            .catch(err => {
+              console.error(err);
+              alert('Có lỗi xảy ra khi cập nhật trạng thái');
+            });
+  }
+
+  function toggleAvailabilityAuto(id) {
+    const row = document.querySelector(`tr[data-product-id="${id}"]`);
+    if (!row) return;
+    const badge = row.querySelector(`[data-status-badge="${id}"]`);
+    const isActive = badge && badge.classList.contains('bg-success');
+    toggleAvailability(id, !isActive);
+  }
+
+  function switchTab(targetInactive, event) {
+    if (event) event.preventDefault();
+    fetchAndRender(targetInactive);
+    return false;
+  }
+
+  function buildUrlWithParams(newInactive) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('inactive', newInactive ? 'true' : 'false');
+    return url.toString();
+  }
+
+  function fetchAndRender(newInactive) {
+    const url = buildUrlWithParams(newInactive);
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const doc = parser.parseFromString(html, 'text/html');
+              const newSection = doc.querySelector('#products-section');
+              const newPagination = doc.querySelector('#pagination');
+              const newTab = newInactive ? doc.querySelector('#tab-inactive') : doc.querySelector('#tab-active');
+              const oldSection = document.querySelector('#products-section');
+              const oldPagination = document.querySelector('#pagination');
+              if (newSection && oldSection) {
+                oldSection.innerHTML = newSection.innerHTML;
+              }
+              if (newPagination && oldPagination) {
+                oldPagination.innerHTML = newPagination.innerHTML;
+                oldPagination.style.display = '';
+              } else if (oldPagination) {
+                oldPagination.style.display = 'none';
+              }
+              // Cập nhật active tab
+              document.querySelector('#tab-active')?.classList.toggle('active', !newInactive);
+              document.querySelector('#tab-inactive')?.classList.toggle('active', newInactive);
+              // Cập nhật hidden input
+              const hidden = document.querySelector('input[name="inactive"]');
+              if (hidden) hidden.value = newInactive ? 'true' : 'false';
+              // Cập nhật URL mà không reload
+              window.history.pushState({}, '', url);
+            })
+            .catch(err => console.error(err));
+  }
+</script>
+</body>
+</html>

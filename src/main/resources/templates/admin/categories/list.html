@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${pageTitle}">Quản lý danh mục</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    /* Global Styles */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Sidebar Styles */
+    .sidebar {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1000;
+    }
+
+    .sidebar .nav-link {
+      color: rgba(255,255,255,0.8);
+      padding: 15px 20px;
+      border-radius: 12px;
+      margin: 6px 15px;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+    }
+
+    .sidebar .nav-link:hover {
+      color: white;
+      background: rgba(255,255,255,0.15);
+      transform: translateX(5px);
+    }
+
+    .sidebar .nav-link.active {
+      color: white;
+      background: rgba(255,255,255,0.2);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .sidebar .nav-link i {
+      width: 20px;
+      text-align: center;
+    }
+
+    /* Header Styles */
+    .main-header {
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      border-bottom: 1px solid #e9ecef;
+      padding: 15px 0;
+      margin-left: 0;
+    }
+
+    .main-header h1 {
+      color: #2c3e50;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .main-header .btn-outline-danger {
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .main-header .btn-outline-danger:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+    }
+
+    /* Main Content */
+    .main-content {
+      margin-left: 0;
+      padding-top: 20px;
+    }
+
+    /* Table Styles */
+    .category-image { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; }
+    .table { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .table th { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; font-weight: 600; }
+    .table td { vertical-align: middle; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: relative;
+        min-height: auto;
+      }
+      .main-content {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+<div th:replace="~{admin/fragments/notification-widget :: notification-widget}"></div>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- Sidebar -->
+    <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
+
+    <!-- Main content -->
+    <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+      <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2" th:text="${pageTitle}">Danh mục</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+          <div class="btn-group me-2">
+            <a href="/admin/categories/create" class="btn btn-primary">
+              <i class="fas fa-plus me-1"></i>
+              Thêm danh mục
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Success Alert -->
+      <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        <span th:if="${param.success[0] == 'created'}">Danh mục đã được tạo thành công!</span>
+        <span th:if="${param.success[0] == 'updated'}">Danh mục đã được cập nhật thành công!</span>
+        <span th:if="${param.success[0] == 'deleted'}">Danh mục đã được xóa thành công!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+
+      <!-- Error Alert -->
+      <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+
+      <!-- Categories Table -->
+      <div class="card">
+        <div class="card-header">
+          <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-list me-2"></i>
+            Danh sách danh mục
+            <span class="badge bg-primary ms-2" th:text="${#lists.size(categories)}">0</span>
+          </h6>
+        </div>
+        <div class="card-body">
+          <div th:if="${#lists.isEmpty(categories)}" class="text-center text-muted py-5">
+            <i class="fas fa-tags fa-3x mb-3"></i>
+            <h5>Chưa có danh mục nào</h5>
+            <p>Hãy thêm danh mục đầu tiên của bạn!</p>
+            <a href="/admin/categories/create" class="btn btn-primary">
+              <i class="fas fa-plus me-1"></i>
+              Thêm danh mục
+            </a>
+          </div>
+
+          <div th:if="${not #lists.isEmpty(categories)}" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+              <tr>
+                <th>Ảnh</th>
+                <th>Tên danh mục</th>
+                <th>Mô tả</th>
+                <th>Thứ tự</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr th:each="category : ${categories}">
+                <td>
+                  <img th:src="${category.categoryImageUrl}" th:alt="${category.categoryName}"
+                       class="category-image" th:onerror="this.src='/images/default-avatar.jpg'">
+                </td>
+                <td>
+                  <h6 class="mb-1" th:text="${category.categoryName}">Category Name</h6>
+                </td>
+                <td>
+                  <small class="text-muted" th:text="${category.description}">Description</small>
+                </td>
+                <td>
+                  <span class="badge bg-secondary" th:text="${category.sortOrder}">0</span>
+                </td>
+                <td>
+                                            <span th:if="${category.isActive}" class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>
+                                                Hoạt động
+                                            </span>
+                  <span th:if="${not category.isActive}" class="badge bg-danger">
+                                                <i class="fas fa-times me-1"></i>
+                                                Tạm dừng
+                                            </span>
+                </td>
+                <td>
+                  <div class="btn-group" role="group">
+                    <a th:href="@{/admin/categories/edit/{id}(id=${category.categoryId})}"
+                       class="btn btn-sm btn-outline-warning" title="Chỉnh sửa">
+                      <i class="fas fa-edit"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            title="Xóa"
+                            th:onclick="'deleteCategory(' + ${category.categoryId} + ')'">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Xác nhận xóa</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Bạn có chắc chắn muốn xóa danh mục này không?</p>
+        <p class="text-danger"><small>Hành động này không thể hoàn tác!</small></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" class="btn btn-danger" id="confirmDelete">Xóa</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let categoryIdToDelete = null;
+
+  function deleteCategory(id) {
+    categoryIdToDelete = id;
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+  }
+
+  document.getElementById('confirmDelete').addEventListener('click', function() {
+    if (categoryIdToDelete) {
+      fetch(`/admin/categories/api/delete/${categoryIdToDelete}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  // Show success message and reload
+                  window.location.href = '/admin/categories?success=deleted';
+                } else {
+                  alert('Lỗi: ' + data.message);
+                }
+              })
+              .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi xóa danh mục');
+              });
+    }
+  });
+</script>
+</body>
+</html>

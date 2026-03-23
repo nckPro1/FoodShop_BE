@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${pageTitle}">Quản lý đơn hàng</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    /* Global Styles */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Sidebar Styles */
+    .sidebar {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1000;
+    }
+
+    .sidebar .nav-link {
+      color: rgba(255,255,255,0.8);
+      padding: 15px 20px;
+      border-radius: 12px;
+      margin: 6px 15px;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+    }
+
+    .sidebar .nav-link:hover {
+      color: white;
+      background: rgba(255,255,255,0.15);
+      transform: translateX(5px);
+    }
+
+    .sidebar .nav-link.active {
+      color: white;
+      background: rgba(255,255,255,0.2);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    /* Header Styles */
+    .main-header {
+      background: white;
+      padding: 20px 0;
+      border-bottom: 1px solid #e9ecef;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .main-header h1 {
+      color: #2c3e50;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    /* Stats Cards */
+    .stats-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      border-left: 4px solid #007bff;
+      transition: transform 0.3s ease;
+    }
+
+    .stats-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .stats-card.pending { border-left-color: #ffc107; }
+    .stats-card.confirmed { border-left-color: #17a2b8; }
+    .stats-card.delivering { border-left-color: #fd7e14; }
+    .stats-card.done { border-left-color: #28a745; }
+
+    /* Table Styles */
+    .table {
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      font-size: 0.9rem;
+    }
+
+    .table th {
+      background-color: #f8f9fa;
+      border-bottom: 2px solid #dee2e6;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 12px 8px;
+      white-space: nowrap;
+    }
+
+    .table td {
+      vertical-align: middle;
+      padding: 12px 8px;
+      font-size: 0.85rem;
+    }
+
+    /* Responsive table */
+    @media (max-width: 1400px) {
+      .table th,
+      .table td {
+        padding: 10px 6px;
+        font-size: 0.8rem;
+      }
+    }
+
+    /* Compact columns */
+    .table .col-compact {
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .table .col-medium {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .table .col-large {
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Payment Status Badges */
+    .payment-badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: inline-block;
+    }
+
+    .payment-pending { background-color: #fff3cd; color: #856404; }
+    .payment-completed { background-color: #d4edda; color: #155724; }
+    .payment-failed { background-color: #f8d7da; color: #721c24; }
+    .payment-refunded { background-color: #d1ecf1; color: #0c5460; }
+
+    /* Payment Method Badges */
+    .method-badge {
+      padding: 4px 10px;
+      border-radius: 15px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      display: inline-block;
+    }
+
+    .method-cash { background-color: #e7f3ff; color: #004085; }
+    .method-e_wallet { background-color: #f3e5f5; color: #4a148c; }
+    .method-card { background-color: #fff3e0; color: #e65100; }
+
+    /* Status Badges */
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .status-pending { background-color: #fff3cd; color: #856404; }
+    .status-confirmed { background-color: #d1ecf1; color: #0c5460; }
+    .status-delivering { background-color: #cce5ff; color: #004085; }
+    .status-done { background-color: #d4edda; color: #155724; }
+    .status-cancelled { background-color: #f8d7da; color: #721c24; }
+
+    /* Button Styles */
+    .btn {
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+
+    /* Filter Section */
+    .filter-section {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    /* Pagination Styles */
+    .pagination .page-link {
+      border-radius: 8px;
+      margin: 0 2px;
+      border: 1px solid #dee2e6;
+    }
+
+    .pagination .page-item.active .page-link {
+      background-color: #007bff;
+      border-color: #007bff;
+    }
+
+    /* Date Header */
+    .table-light td {
+      background-color: #f8f9fa !important;
+      border-top: 2px solid #dee2e6;
+    }
+  </style>
+</head>
+<body>
+<div th:replace="~{admin/fragments/notification-widget :: notification-widget}"></div>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- Sidebar -->
+    <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
+
+    <!-- Main content -->
+    <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+      <div class="main-header">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+          <h1 th:text="${pageTitle}">Quản lý đơn hàng</h1>
+          <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+              <button class="btn btn-outline-primary" onclick="refreshOrders()">
+                <i class="fas fa-sync-alt me-1"></i>
+                Làm mới
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="row mb-4">
+        <div class="col-md-3">
+          <div class="stats-card pending">
+            <div class="d-flex justify-content-between">
+              <div>
+                <h6 class="text-muted mb-1">Chờ xử lý</h6>
+                <h4 class="mb-0" id="pendingCount">0</h4>
+              </div>
+              <div class="align-self-center">
+                <i class="fas fa-clock fa-2x text-warning"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card confirmed">
+            <div class="d-flex justify-content-between">
+              <div>
+                <h6 class="text-muted mb-1">Đã xác nhận</h6>
+                <h4 class="mb-0" id="confirmedCount">0</h4>
+              </div>
+              <div class="align-self-center">
+                <i class="fas fa-check-circle fa-2x text-info"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card delivering">
+            <div class="d-flex justify-content-between">
+              <div>
+                <h6 class="text-muted mb-1">Đang giao</h6>
+                <h4 class="mb-0" id="deliveringCount">0</h4>
+              </div>
+              <div class="align-self-center">
+                <i class="fas fa-truck fa-2x text-warning"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stats-card done">
+            <div class="d-flex justify-content-between">
+              <div>
+                <h6 class="text-muted mb-1">Hoàn thành</h6>
+                <h4 class="mb-0" id="doneCount">0</h4>
+              </div>
+              <div class="align-self-center">
+                <i class="fas fa-check-circle fa-2x text-success"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="filter-section">
+        <div class="row align-items-center">
+          <div class="col-md-3">
+            <label class="form-label">Lọc theo trạng thái:</label>
+            <select class="form-select" id="statusFilter" onchange="filterByStatus()">
+              <option value="">Tất cả</option>
+              <option value="PENDING">Chờ xử lý</option>
+              <option value="CONFIRMED">Đã xác nhận</option>
+              <option value="DELIVERING">Đang giao</option>
+              <option value="DONE">Hoàn thành</option>
+              <option value="CANCELLED">Đã hủy</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Tìm kiếm:</label>
+            <input type="text" class="form-control" id="searchInput" placeholder="Mã đơn hàng, tên khách hàng..." onkeyup="searchOrders()">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Từ ngày:</label>
+            <input type="date" class="form-control" id="dateFrom" onchange="filterByDate()">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Đến ngày:</label>
+            <input type="date" class="form-control" id="dateTo" onchange="filterByDate()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Orders Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">
+              <i class="fas fa-list me-2"></i>
+              Danh sách đơn hàng
+              <span class="badge bg-primary ms-2" id="totalOrdersCount">0</span>
+            </h6>
+            <div class="d-flex align-items-center">
+              <span class="text-muted me-3">Hiển thị:</span>
+              <select class="form-select form-select-sm" id="pageSize" style="width: auto;" onchange="changePageSize()">
+                <option value="10" selected>10 đơn/trang</option>
+                <option value="20">20 đơn/trang</option>
+                <option value="50">50 đơn/trang</option>
+                <option value="100">100 đơn/trang</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <!-- Pagination Info -->
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="text-muted">
+              Hiển thị <span id="showingFrom">0</span> - <span id="showingTo">0</span> trong tổng số <span id="totalCount">0</span> đơn hàng
+            </div>
+            <div class="d-flex align-items-center">
+              <button class="btn btn-outline-secondary btn-sm me-2" onclick="goToFirstPage()" id="firstPageBtn" disabled>
+                <i class="fas fa-angle-double-left"></i>
+              </button>
+              <button class="btn btn-outline-secondary btn-sm me-2" onclick="goToPreviousPage()" id="prevPageBtn" disabled>
+                <i class="fas fa-angle-left"></i>
+              </button>
+              <span class="mx-3">
+                Trang <span id="currentPage">1</span> / <span id="totalPages">1</span>
+              </span>
+              <button class="btn btn-outline-secondary btn-sm me-2" onclick="goToNextPage()" id="nextPageBtn" disabled>
+                <i class="fas fa-angle-right"></i>
+              </button>
+              <button class="btn btn-outline-secondary btn-sm" onclick="goToLastPage()" id="lastPageBtn" disabled>
+                <i class="fas fa-angle-double-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover" id="ordersTable">
+              <thead>
+              <tr>
+                <th style="min-width: 140px;">Mã đơn hàng</th>
+                <th style="min-width: 120px;">Khách hàng</th>
+                <th style="min-width: 100px;">Số điện thoại</th>
+                <th style="min-width: 180px;">Địa chỉ</th>
+                <th style="min-width: 120px;">Tổng tiền</th>
+                <th style="min-width: 100px;">Thanh toán</th>
+                <th style="min-width: 100px;">Trạng thái</th>
+                <th style="min-width: 140px;">Ngày tạo</th>
+                <th style="min-width: 100px;">Thao tác</th>
+              </tr>
+              </thead>
+              <tbody id="ordersTableBody">
+              <!-- Orders will be loaded here -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Controls -->
+          <div class="d-flex justify-content-center mt-3">
+            <nav aria-label="Orders pagination">
+              <ul class="pagination" id="paginationControls">
+                <!-- Pagination buttons will be generated here -->
+              </ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Order Status Update Modal -->
+<div class="modal fade" id="statusUpdateModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Cập nhật trạng thái đơn hàng</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Đơn hàng: <strong id="modalOrderNumber"></strong></p>
+        <div class="mb-3">
+          <label class="form-label">Trạng thái mới:</label>
+          <select class="form-select" id="newStatus">
+            <option value="PENDING">Chờ xử lý</option>
+            <option value="CONFIRMED">Đã xác nhận</option>
+            <option value="DELIVERING">Đang giao</option>
+            <option value="DONE">Hoàn thành</option>
+            <option value="CANCELLED">Đã hủy</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" class="btn btn-primary" onclick="updateOrderStatus()">Cập nhật</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let currentOrderId = null;
+  let allOrders = [];
+  let currentPage = 1;
+  let pageSize = 10;
+  let totalPages = 1;
+  let filteredOrders = [];
+
+  // Load orders on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    loadOrders();
+    loadOrderStats();
+  });
+
+  // Load all orders
+  function loadOrders() {
+    fetch('/admin/orders/api/all')
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                allOrders = data.data;
+                filteredOrders = [...allOrders];
+                currentPage = 1;
+                displayOrders(filteredOrders);
+                updateStats();
+              } else {
+                showAlert('Lỗi tải danh sách đơn hàng: ' + data.message, 'danger');
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              showAlert('Có lỗi xảy ra khi tải đơn hàng', 'danger');
+            });
+  }
+
+  // Load order statistics
+  function loadOrderStats() {
+    fetch('/admin/orders/api/stats')
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                updateStatsCards(data.data);
+              }
+            })
+            .catch(error => {
+              console.error('Error loading stats:', error);
+            });
+  }
+
+  // Group orders by date
+  function groupOrdersByDate(orders) {
+    const grouped = {};
+    orders.forEach(order => {
+      const date = new Date(order.createdAt).toDateString();
+      if (!grouped[date]) {
+        grouped[date] = [];
+      }
+      grouped[date].push(order);
+    });
+    return grouped;
+  }
+
+  // Format date header
+  function formatDateHeader(dateString) {
+    const date = new Date(dateString);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+      return 'Hôm nay';
+    } else if (date.toDateString() === yesterday.toDateString()) {
+      return 'Hôm qua';
+    } else {
+      return date.toLocaleDateString('vi-VN', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+  }
+
+  // Display orders in table with pagination
+  function displayOrders(orders) {
+    const tbody = document.getElementById('ordersTableBody');
+    tbody.innerHTML = '';
+
+    if (orders.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Không có đơn hàng nào</td></tr>';
+      updatePaginationInfo(0, 0, 0);
+      return;
+    }
+
+    // Calculate pagination
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = Math.min(startIndex + pageSize, orders.length);
+    const pageOrders = orders.slice(startIndex, endIndex);
+
+    // Group page orders by date
+    const pageOrdersByDate = groupOrdersByDate(pageOrders);
+
+    // Display orders grouped by date
+    Object.keys(pageOrdersByDate).sort((a, b) => new Date(b) - new Date(a)).forEach(date => {
+      const dateOrders = pageOrdersByDate[date];
+
+      // Add date header
+      const dateRow = document.createElement('tr');
+      dateRow.className = 'table-light';
+      dateRow.innerHTML = `
+        <td colspan="9" class="fw-bold text-primary py-2">
+          <i class="fas fa-calendar-day me-2"></i>
+          ${formatDateHeader(date)} (${dateOrders.length} đơn hàng)
+        </td>
+      `;
+      tbody.appendChild(dateRow);
+
+      // Add orders for this date
+      dateOrders.forEach(order => {
+        const row = document.createElement('tr');
+        // Truncate address if too long
+        const address = order.deliveryAddress || 'N/A';
+        const shortAddress = address.length > 30 ? address.substring(0, 30) + '...' : address;
+
+        // Format date to be shorter
+        const orderDate = new Date(order.createdAt);
+        const formattedDate = orderDate.toLocaleDateString('vi-VN', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        }) + ' ' + orderDate.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+
+        row.innerHTML = `
+          <td><strong class="text-primary">${order.orderNumber}</strong></td>
+          <td class="col-medium" title="${order.userFullName || 'N/A'}">${order.userFullName || 'N/A'}</td>
+          <td class="col-compact">${order.userPhone || 'N/A'}</td>
+          <td class="col-large" title="${address}">${shortAddress}</td>
+          <td><strong class="text-success">${formatVND(order.finalAmount)}</strong></td>
+          <td>
+            <div class="d-flex flex-column gap-1">
+              <span class="method-badge method-${(order.paymentMethod || '').toLowerCase()}" style="font-size: 0.75rem;">${getPaymentMethodText(order.paymentMethod)}</span>
+              <span class="payment-badge payment-${(order.paymentStatus || '').toLowerCase()}" style="font-size: 0.75rem;">${getPaymentStatusText(order.paymentStatus)}</span>
+            </div>
+          </td>
+          <td><span class="status-badge status-${(order.orderStatus || '').toLowerCase()}">${getStatusText(order.orderStatus)}</span></td>
+          <td class="col-compact" style="font-size: 0.8rem;">${formattedDate}</td>
+          <td>
+            <div class="btn-group btn-group-sm" role="group">
+              <a href="/admin/orders/${order.orderId}" class="btn btn-outline-info" title="Xem chi tiết">
+                <i class="fas fa-eye"></i>
+              </a>
+              <button class="btn btn-outline-warning" title="Cập nhật trạng thái" onclick="openStatusModal(${order.orderId}, '${order.orderNumber}', '${order.orderStatus}')">
+                <i class="fas fa-edit"></i>
+              </button>
+              ${order.canBeCancelled ? `<button class="btn btn-outline-danger" title="Hủy đơn hàng" onclick="cancelOrder(${order.orderId})"><i class="fas fa-times"></i></button>` : ''}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    });
+
+    updatePaginationInfo(orders.length, startIndex + 1, endIndex);
+    updatePaginationControls(orders.length);
+  }
+
+  // Update pagination info
+  function updatePaginationInfo(total, from, to) {
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('showingFrom').textContent = from;
+    document.getElementById('showingTo').textContent = to;
+    document.getElementById('totalOrdersCount').textContent = total;
+  }
+
+  // Update pagination controls
+  function updatePaginationControls(totalOrders) {
+    totalPages = Math.ceil(totalOrders / pageSize);
+
+    document.getElementById('currentPage').textContent = currentPage;
+    document.getElementById('totalPages').textContent = totalPages;
+
+    // Update button states
+    document.getElementById('firstPageBtn').disabled = currentPage === 1;
+    document.getElementById('prevPageBtn').disabled = currentPage === 1;
+    document.getElementById('nextPageBtn').disabled = currentPage === totalPages;
+    document.getElementById('lastPageBtn').disabled = currentPage === totalPages;
+
+    // Generate pagination buttons
+    generatePaginationButtons();
+  }
+
+  // Generate pagination buttons
+  function generatePaginationButtons() {
+    const container = document.getElementById('paginationControls');
+    container.innerHTML = '';
+
+    const maxVisiblePages = 5;
+    let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+    if (endPage - startPage + 1 < maxVisiblePages) {
+      startPage = Math.max(1, endPage - maxVisiblePages + 1);
+    }
+
+    // Previous button
+    if (startPage > 1) {
+      const prevBtn = createPaginationButton('...', startPage - 1, false);
+      container.appendChild(prevBtn);
+    }
+
+    // Page buttons
+    for (let i = startPage; i <= endPage; i++) {
+      const btn = createPaginationButton(i.toString(), i, i === currentPage);
+      container.appendChild(btn);
+    }
+
+    // Next button
+    if (endPage < totalPages) {
+      const nextBtn = createPaginationButton('...', endPage + 1, false);
+      container.appendChild(nextBtn);
+    }
+  }
+
+  // Create pagination button
+  function createPaginationButton(text, page, isActive) {
+    const li = document.createElement('li');
+    li.className = `page-item ${isActive ? 'active' : ''}`;
+
+    const button = document.createElement('button');
+    button.className = 'page-link';
+    button.textContent = text;
+    button.onclick = () => goToPage(page);
+
+    li.appendChild(button);
+    return li;
+  }
+
+  // Pagination functions
+  function goToPage(page) {
+    if (page >= 1 && page <= totalPages) {
+      currentPage = page;
+      displayOrders(filteredOrders);
+    }
+  }
+
+  function goToFirstPage() {
+    goToPage(1);
+  }
+
+  function goToPreviousPage() {
+    goToPage(currentPage - 1);
+  }
+
+  function goToNextPage() {
+    goToPage(currentPage + 1);
+  }
+
+  function goToLastPage() {
+    goToPage(totalPages);
+  }
+
+  function changePageSize() {
+    pageSize = parseInt(document.getElementById('pageSize').value);
+    currentPage = 1;
+    displayOrders(filteredOrders);
+  }
+
+  // Update statistics cards
+  function updateStatsCards(stats) {
+    document.getElementById('pendingCount').textContent = stats.pendingOrders || 0;
+    document.getElementById('confirmedCount').textContent = stats.confirmedOrders || 0;
+    document.getElementById('deliveringCount').textContent = stats.deliveringOrders || 0;
+    document.getElementById('doneCount').textContent = (stats.completedOrders || stats.doneOrders || 0);
+  }
+
+  // Update stats from current orders
+  function updateStats() {
+    const stats = {
+      pendingOrders: allOrders.filter(o => o.orderStatus === 'PENDING').length,
+      confirmedOrders: allOrders.filter(o => o.orderStatus === 'CONFIRMED').length,
+      deliveringOrders: allOrders.filter(o => o.orderStatus === 'DELIVERING').length,
+      doneOrders: allOrders.filter(o => o.orderStatus === 'DONE').length
+    };
+    updateStatsCards(stats);
+  }
+
+  // Filter orders by status
+  function filterByStatus() {
+    const status = document.getElementById('statusFilter').value;
+    let filtered = allOrders;
+
+    if (status) {
+      filtered = allOrders.filter(order => order.orderStatus === status);
+    }
+
+    filteredOrders = filtered;
+    currentPage = 1;
+    displayOrders(filteredOrders);
+  }
+
+  // Search orders
+  function searchOrders() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    let filtered = allOrders;
+
+    if (searchTerm) {
+      filtered = allOrders.filter(order =>
+              order.orderNumber.toLowerCase().includes(searchTerm) ||
+              (order.userFullName && order.userFullName.toLowerCase().includes(searchTerm)) ||
+              (order.userPhone && order.userPhone.includes(searchTerm))
+      );
+    }
+
+    filteredOrders = filtered;
+    currentPage = 1;
+    displayOrders(filteredOrders);
+  }
+
+  // Filter by date
+  function filterByDate() {
+    const dateFrom = document.getElementById('dateFrom').value;
+    const dateTo = document.getElementById('dateTo').value;
+    let filtered = allOrders;
+
+    if (dateFrom) {
+      filtered = filtered.filter(order => new Date(order.createdAt) >= new Date(dateFrom));
+    }
+
+    if (dateTo) {
+      filtered = filtered.filter(order => new Date(order.createdAt) <= new Date(dateTo + 'T23:59:59'));
+    }
+
+    filteredOrders = filtered;
+    currentPage = 1;
+    displayOrders(filteredOrders);
+  }
+
+  // Open status update modal
+  function openStatusModal(orderId, orderNumber, currentStatus) {
+    currentOrderId = orderId;
+    document.getElementById('modalOrderNumber').textContent = orderNumber;
+    document.getElementById('newStatus').value = currentStatus;
+
+    const modal = new bootstrap.Modal(document.getElementById('statusUpdateModal'));
+    modal.show();
+  }
+
+  // Update order status
+  function updateOrderStatus() {
+    const newStatus = document.getElementById('newStatus').value;
+
+    fetch(`/admin/orders/api/${currentOrderId}/status?status=${newStatus}`, {
+      method: 'PUT'
+    })
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                showAlert('Cập nhật trạng thái đơn hàng thành công!', 'success');
+                loadOrders();
+                loadOrderStats();
+
+                const modal = bootstrap.Modal.getInstance(document.getElementById('statusUpdateModal'));
+                modal.hide();
+              } else {
+                showAlert('Lỗi cập nhật trạng thái: ' + data.message, 'danger');
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              showAlert('Có lỗi xảy ra khi cập nhật trạng thái', 'danger');
+            });
+  }
+
+  // Cancel order
+  function cancelOrder(orderId) {
+    if (confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) {
+      fetch(`/admin/orders/api/${orderId}/cancel`, {
+        method: 'PUT'
+      })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  showAlert('Hủy đơn hàng thành công!', 'success');
+                  loadOrders();
+                  loadOrderStats();
+                } else {
+                  showAlert('Lỗi hủy đơn hàng: ' + data.message, 'danger');
+                }
+              })
+              .catch(error => {
+                console.error('Error:', error);
+                showAlert('Có lỗi xảy ra khi hủy đơn hàng', 'danger');
+              });
+    }
+  }
+
+  // Refresh orders
+  function refreshOrders() {
+    loadOrders();
+    loadOrderStats();
+  }
+
+  // Helper functions
+  function getStatusText(status) {
+    const statusMap = {
+      'PENDING': 'Chờ xử lý',
+      'CONFIRMED': 'Đã xác nhận',
+      'DELIVERING': 'Đang giao',
+      'DONE': 'Hoàn thành',
+      'CANCELLED': 'Đã hủy'
+    };
+    return statusMap[status] || status;
+  }
+
+  function getPaymentMethodText(method) {
+    const map = {
+      'CASH': 'Tiền mặt',
+      'CARD': 'Thẻ',
+      'BANK_TRANSFER': 'Chuyển khoản',
+      'E_WALLET': 'Ví điện tử'
+    };
+    return map[method] || method || 'N/A';
+  }
+
+  function getPaymentStatusText(status) {
+    const map = {
+      'PENDING': 'Chờ thanh toán',
+      'COMPLETED': 'Đã thanh toán',
+      'FAILED': 'Thất bại',
+      'REFUNDED': 'Hoàn tiền'
+    };
+    return map[status] || status || 'N/A';
+  }
+
+  function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('vi-VN') + ' ' + date.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+  }
+
+  function formatVND(value) {
+    value = Number(value) || 0;
+    return value.toLocaleString('vi-VN') + ' ₫';
+  }
+
+  function showAlert(message, type) {
+    const alertContainer = document.createElement('div');
+    alertContainer.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertContainer.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alertContainer.innerHTML = `
+      ${message}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+
+    document.body.appendChild(alertContainer);
+
+    setTimeout(() => {
+      if (alertContainer.parentNode) {
+        alertContainer.remove();
+      }
+    }, 5000);
+  }
+</script>
+</body>
+</html>
